@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}ผลวินิจฉัย · Smart Chilli{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>ผลจำแนกภาพเบื้องต้น</h1>
+  <a class="btn" href="/diagnose">ตรวจใบอื่น</a>
+</div>
+
+<div class="result-grid">
+  <img class="leaf" src="{{ d.image_url }}" alt="ภาพใบพริกที่ตรวจ">
+
+  <div>
+    <section class="verdict {{ 'verdict-ok' if d.disease == 'healthy' else 'verdict-bad' }}">
+      <h2>{{ label_th(d.disease) }}</h2>
+      <p>คะแนนโมเดล {{ "%.1f"|format(d.confidence * 100) }}%</p>
+      <p class="meta">ถ่ายเมื่อ {{ d.captured_at | thai_dt }} · โซน {{ d.zone }}</p>
+    </section>
+
+    <section class="panel">
+      <p class="meta">โซน {{ d.zone }}<br>
+      แหล่งภาพ: {{ {'camera':'กล้อง', 'field':'แปลงจริง', 'dataset':'ชุดข้อมูล / ภาพทดสอบ'}.get(d.image_source, 'ไม่ระบุ') }}<br>
+      รับภาพเมื่อ {{ d.uploaded_at | thai_dt }}<br>{{ d.model_version }}</p>
+      <p>วิเคราะห์จากภาพอย่างเดียว · ยังไม่จับคู่เซนเซอร์ · ยังไม่ประเมินความรุนแรง</p>
+    </section>
+    <section class="panel">
+      <h2>คะแนนแต่ละกลุ่ม</h2><p class="muted">คะแนนนี้ไม่ใช่ความแม่นยำที่รับรอง หรือเปอร์เซ็นต์ความรุนแรง</p>
+      <ul class="bars">
+        {% for k, v in probs %}
+        <li>
+          <span>{{ label_th(k) }}</span>
+          <div class="bar"><i style="width: {{ '%.1f'|format(v * 100) }}%"></i></div>
+          <em>{{ "%.1f"|format(v * 100) }}%</em>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>คำแนะนำ</h2>
+  <ul class="tips">
+    {% for t in tips %}<li>{{ t }}</li>{% endfor %}
+  </ul>
+  <p class="muted small">คำแนะนำนี้เป็นแนวทางเบื้องต้นจากระบบต้นแบบ ไม่ใช่การวินิจฉัยโดยผู้เชี่ยวชาญ หากอาการรุนแรงควรปรึกษานักวิชาการเกษตร</p>
+</section>
+
+{% if sensor %}
+<section class="panel"><h2>บริบทเซนเซอร์</h2><p>มีข้อมูลสถานะการจับคู่บันทึกไว้ เปิดเว็บ Next.js พอร์ต 3000 เพื่อดูรายละเอียด ข้อมูลนี้ไม่เปลี่ยนผลโมเดลภาพ</p></section>
+{% endif %}
+{% endblock %}

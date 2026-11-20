@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Smart Chilli{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Smart Chilli</a>
+    <nav aria-label="เมนูหลัก">
+      <a href="/" {% if active == 'dashboard' %}aria-current="page"{% endif %}>ภาพรวมแปลง</a>
+      <a href="/diagnose" {% if active == 'diagnose' %}aria-current="page"{% endif %}>ตรวจใบ</a>
+      <a href="/history" {% if active == 'history' %}aria-current="page"{% endif %}>ประวัติ</a>
+    </nav>
+  </header>
+  <main><p class="project-notice">ต้นแบบ Senior Project · MobileNetV2 · 4 กลุ่มรวมใบปกติ · ผลยังไม่ยืนยันโดยผู้เชี่ยวชาญ</p>{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

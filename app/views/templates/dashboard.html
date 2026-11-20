@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}สภาพแปลง · Smart Chilli{% endblock %}
+{% block content %}
+<section class="weather-hero">
+  <div><p class="eyebrow">SMART CHILLI · โซน {{ zone }}</p><h1>วันนี้ในแปลงพริก</h1><p>ติดตามสภาพแวดล้อม และตรวจใบพริกในที่เดียว</p></div>
+  <a class="btn btn-primary" href="/diagnose">ตรวจใบพริก →</a>
+</section>
+<div class="weather-toolbar">
+  <label class="field">แหล่งข้อมูล <select id="environment-mode"><option value="demo">ข้อมูลจำลองสำหรับสาธิต</option><option value="live">เซนเซอร์จริง (ยังไม่เชื่อมต่อ)</option></select></label>
+  <button id="refresh-weather" class="btn" type="button">อัปเดตตอนนี้</button>
+</div>
+<p id="weather-status" class="project-notice" role="status">กำลังโหลดข้อมูล…</p>
+<p class="meta" id="weather-time">ยังไม่มีข้อมูลล่าสุด</p>
+<section class="weather-cards" aria-label="สภาพแวดล้อมล่าสุด">
+  <article class="weather-card"><span>อุณหภูมิอากาศ</span><strong id="temperature">—</strong><small>°C</small><p>อุณหภูมิบริเวณจุดวัด</p></article>
+  <article class="weather-card"><span>ความชื้นอากาศ</span><strong id="humidity">—</strong><small>% RH</small><p>ความชื้นสัมพัทธ์ของอากาศ</p></article>
+  <article class="weather-card"><span>ดัชนีความชื้นดิน</span><strong id="soil_index">—</strong><small>/ 100</small><p>ดัชนีตัวอย่าง ไม่ใช่ % ปริมาตรน้ำ</p></article>
+</section>
+<section class="panel"><div class="panel-head"><h2>แนวโน้มย้อนหลัง 2 ชั่วโมง</h2><span class="meta">ตัวอย่างทุก 5 นาที</span></div>
+  <p id="chart-note" class="muted">กราฟข้อมูลจำลองเพื่อทดสอบหน้าเว็บ</p>
+  <div id="weather-charts" class="weather-charts"></div>
+</section>
+<div class="weather-bottom">
+<section class="panel"><h2>สถานะอุปกรณ์</h2><p>ESP32 · ยังไม่เชื่อมต่อ</p><p class="muted">แสงและฝน: ยังไม่มีข้อมูล<br>แบตเตอรี่และโซลาร์เซลล์: ยังไม่มีข้อมูล</p></section>
+<section class="panel"><h2>อ่านข้อมูลอย่างไร</h2><p>หนึ่งจุดวัดเป็นบริบทของทั้งโซน ไม่ใช่ค่าประจำต้น</p><p class="muted">เว็บตรวจข้อมูลใหม่ทุก 10 วินาที ส่วนตัวจำลองสร้างค่าทุก 5 นาที ข้อมูลนี้ไม่ถูกใช้วิเคราะห์โรค</p></section>
+</div>
+<section class="panel"><div class="panel-head"><h2>ผลตรวจใบล่าสุด</h2><a href="/history">ดูประวัติทั้งหมด</a></div>
+{% if diagnoses %}{% include "_rows.html" %}{% else %}<p class="muted">ยังไม่มีผลตรวจ เริ่มจากถ่ายภาพหรือเลือกไฟล์ใบพริก</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/environment.js"></script>{% endblock %}

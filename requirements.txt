@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+sqlalchemy
+pillow
+# ติดตั้ง torch และ torchvision แยกตามคู่มือ README ขั้นที่ 3

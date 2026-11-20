@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ประวัติการตรวจ · Smart Chilli{% endblock %}
+{% block content %}
+<div class="page-head"><h1>ประวัติการตรวจ</h1></div>
+<section class="panel">
+  {% if rows %}
+    {% set diagnoses = rows %}
+    {% include "_rows.html" %}
+  {% else %}
+    <p class="muted">ยังไม่มีประวัติ</p>
+  {% endif %}
+</section>
+{% endblock %}

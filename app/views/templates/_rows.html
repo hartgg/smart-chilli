@@ -1,0 +1,14 @@
+<ul class="rows">
+  {% for d in diagnoses %}
+  <li>
+    <a href="/result/{{ d.id }}">
+      <img src="{{ d.image_url }}" alt="" loading="lazy" width="56" height="56">
+      <span class="row-main">
+        <b>{{ label_th(d.disease) }}</b>
+        <small>{{ d.captured_at | thai_dt }} · โซน {{ d.zone }} · คะแนนโมเดล {{ "%.0f"|format(d.confidence * 100) }}%</small>
+      </span>
+      <span class="tag {{ 'tag-ok' if d.disease == 'healthy' else 'tag-bad' }}">{{ 'ปกติ' if d.disease == 'healthy' else 'กลุ่มอาการ' }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>

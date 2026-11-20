@@ -1,0 +1,30 @@
+# Local configuration / credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+credentials*.json
+# Python / JavaScript output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.next/
+output/
+*.log
+# Private runtime data and large research artifacts
+*.db
+*.db-*
+*.sqlite*
+*.pt
+*.pth
+*.onnx
+*.zip
+ml_weights/
+data/
+datasets/
+app/static/uploads/*
+!app/static/uploads/.gitkeep
