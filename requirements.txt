@@ -4,4 +4,5 @@ jinja2
 python-multipart
 sqlalchemy
 pillow
+httpx
 # ติดตั้ง torch และ torchvision แยกตามคู่มือ README ขั้นที่ 3

@@ -3,6 +3,12 @@
 เว็บต้นแบบ Senior Project: Next.js + React, FastAPI + PyTorch MobileNetV2 และ SQLite
 รองรับถ่ายภาพ/เลือกไฟล์ ตรวจใบ ดูผลและประวัติ พร้อม Dashboard เซนเซอร์จำลอง
 
+## เตรียมขึ้นออนไลน์
+
+ดู [คู่มือ Render + Supabase + Vercel](deploy/RENDER_SETUP.md) สำหรับ Docker และตัวแปรลับ
+ออนไลน์ใช้โมเดล ONNX ที่แปลงจากน้ำหนักเดิม ไม่ต้องติดตั้ง PyTorch ใน container
+ต้องอัปโหลดโมเดลลง private bucket และตั้งค่าการเชื่อมต่อก่อน deploy; ยังไม่ใช่การยืนยันว่าบริการออนไลน์พร้อมแล้ว
+
 ## เปิดบนเครื่องโครงการเดิม
 
 ดับเบิลคลิก `start_next.cmd` เปิด http://localhost:3000

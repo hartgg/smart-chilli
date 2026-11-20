@@ -2,6 +2,7 @@
 import os
 import sys
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +50,25 @@ def main():
             assert not item["sensor_context"]["used_by_model"]
             assert client.get("/api/diagnoses/"+str(item["id"])).json()["sensor_context"]==item["sensor_context"]
             assert client.get("/api/environment?mode=live").json()["latest"] is None
+            from app.services import object_storage
+            config.STORAGE_BACKEND = "supabase"
+            before = set(config.UPLOAD_DIR.glob("*.jpg"))
+            with patch.object(object_storage, "upload_image", side_effect=lambda p:"diagnoses/"+p.name) as upload:
+                response=client.post("/api/diagnoses", data={"zone":"1"},files={"image":("leaf.jpg",raw,"image/jpeg")})
+                assert response.status_code==200,response.text
+                cloud=response.json()
+                assert cloud["image_url"]==f"/api/diagnoses/{cloud['id']}/image"
+                assert set(config.UPLOAD_DIR.glob("*.jpg"))==before, "cloud upload must remove temporary image"
+                with SessionLocal() as db:
+                    assert db.get(Diagnosis,cloud["id"]).image_url.startswith("supabase://diagnoses/")
+                with patch.object(object_storage,"signed_image",return_value="https://example.supabase.co/storage/v1/object/sign/test?token=test"):
+                    redirect=client.get(cloud["image_url"],follow_redirects=False)
+                    assert redirect.status_code==307 and redirect.headers["cache-control"]=="no-store"
+            with patch.object(object_storage,"upload_image",side_effect=RuntimeError("simulated failure")):
+                response=client.post("/api/diagnoses",files={"image":("leaf.jpg",raw,"image/jpeg")})
+                assert response.status_code==503
+                assert set(config.UPLOAD_DIR.glob("*.jpg"))==before
+            config.STORAGE_BACKEND = "local"
         engine.dispose()
         print("PASS: real model, pages, saved metadata, UTC, unknown capture time, validation, history")
 

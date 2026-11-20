@@ -1,0 +1,11 @@
+{
+  "classes": [
+    "healthy",
+    "anthracnose",
+    "cercospora_leaf_spot",
+    "leaf_curl"
+  ],
+  "preprocessing": "resize_224_imagenet",
+  "source_sha256": "3130038c44e8bd1fa9440ae8a2eec660fefd4e4e7bea497a803a7e9ebfd81db5",
+  "onnx_sha256": "59a7d84f5afefd94305860da5fd3e46206b2e58b0d7efa30dbbcbe79a27e3ec8"
+}

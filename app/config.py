@@ -17,3 +17,13 @@ SENSOR_API_KEY = os.getenv("SENSOR_API_KEY", "")
 ZONES = ["1"]
 SENSOR_STALE_MINUTES = 120   # ข้อมูลเซนเซอร์เก่ากว่านี้จะไม่ใช้ประกอบคำแนะนำ
 LOW_CONFIDENCE = 0.60
+
+# ออนไลน์ใช้ PostgreSQL + private Storage; ค่าเหล่านี้ตั้งใน Render Environment เท่านั้น
+DATABASE_SCHEMA = os.getenv("DATABASE_SCHEMA") or None
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "leaf-images")
+INFERENCE_BACKEND = os.getenv("INFERENCE_BACKEND", "torch")
+ONNX_PATH = Path(os.getenv("ONNX_PATH", "/tmp/chilli-model.onnx"))
+MODEL_OBJECT = os.getenv("MODEL_OBJECT", "models/mobilenetv2.onnx")

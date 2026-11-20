@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, suppress
 from app.services.simulator import run_simulator
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 
 from app import config
 from app.controllers import dashboard, diagnosis, sensor_api
@@ -25,7 +26,21 @@ async def lifespan(app):
                 await task
 
 app = FastAPI(title="Smart Chilli Leaf Disease Detection", lifespan=lifespan)
+prediction_lock = asyncio.Lock()
+
+@app.middleware("http")
+async def limit_cloud_predictions(request, call_next):
+    if config.INFERENCE_BACKEND == "onnx" and request.method == "POST" and request.url.path in ("/diagnose", "/api/diagnoses"):
+        if prediction_lock.locked():
+            return JSONResponse({"detail":"กำลังประมวลผลภาพอื่น กรุณาลองอีกครั้ง"}, status_code=429, headers={"Retry-After":"5"})
+        async with prediction_lock:
+            return await call_next(request)
+    return await call_next(request)
 app.mount("/static", StaticFiles(directory=str(config.BASE_DIR / "app" / "static")), name="static")
 app.include_router(dashboard.router)
 app.include_router(diagnosis.router)
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 # ยังไม่เปิด API เซนเซอร์เดิมจนกว่าจะเพิ่มเวลาวัด แหล่งข้อมูลจำลอง และการสอบเทียบ

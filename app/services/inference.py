@@ -58,6 +58,9 @@ def predict(path: Path) -> dict:
     """คืน {"label": str, "confidence": float, "probs": {class: prob}}"""
     if config.USE_MOCK_MODEL:
         raise RuntimeError("เว็บโครงการนี้ปิดการสุ่มผล กรุณาใช้โมเดลจริง")
+    elif config.INFERENCE_BACKEND == "onnx":
+        from app.services.onnx_inference import predict as onnx_predict
+        return onnx_predict(path)
     else:
         import torch
         model, classes = _load_model()

@@ -6,6 +6,7 @@ Controller ทำหน้าที่ "ประสานงาน" เท่�
 import io
 import json
 import uuid
+import logging
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -18,7 +19,7 @@ from app import config
 from app.database import get_db
 from app.models.diagnosis import Diagnosis
 from app.models.sensor import SensorReading
-from app.services import inference, recommendation
+from app.services import inference, recommendation, object_storage
 from app.services.sensor_context import match_context
 from app.templating import templates
 
@@ -62,12 +63,13 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
         raise HTTPException(400, "ภาพจากกล้องต้องมีเวลาถ่าย")
 
     # 1) ตรวจว่าเป็นภาพจริง แล้วย่อเก็บเป็น JPEG
-    raw = await image.read(20 * 1024 * 1024 + 1)
-    if len(raw) > 20 * 1024 * 1024:
-        raise HTTPException(413, "ภาพต้องมีขนาดไม่เกิน 20 MB")
+    limit_mb = 4 if config.INFERENCE_BACKEND == "onnx" else 20
+    raw = await image.read(limit_mb * 1024 * 1024 + 1)
+    if len(raw) > limit_mb * 1024 * 1024:
+        raise HTTPException(413, f"ภาพที่ส่งเข้า API ต้องไม่เกิน {limit_mb} MB")
     try:
         with Image.open(io.BytesIO(raw)) as source:
-            if source.width * source.height > 25_000_000:
+            if source.width * source.height > (12_000_000 if config.INFERENCE_BACKEND == "onnx" else 25_000_000):
                 raise ValueError()
             img = ImageOps.exif_transpose(source).convert("RGB")
     except Exception:
@@ -91,8 +93,15 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
     sensor_json = json.dumps(context) if sensor_mode != "none" else None
 
     # 4) บันทึกลง DB (เวลาถ่ายบันทึกอัตโนมัติ) แล้วไปหน้าผลลัพธ์
+    object_name = None
+    if config.STORAGE_BACKEND == "supabase":
+        try:
+            object_name = await run_in_threadpool(object_storage.upload_image, path)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise HTTPException(503, "เก็บภาพบนเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่")
     row = Diagnosis(
-        image_url=f"/static/uploads/{name}", zone=zone,
+        image_url=("supabase://" + object_name) if object_name else f"/static/uploads/{name}", zone=zone,
         disease=res["label"], confidence=res["confidence"],
         probs_json=json.dumps(res["probs"]), sensor_json=sensor_json,
         recommendation="\n".join(tips),
@@ -105,8 +114,15 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
         db.commit()
     except Exception:
         db.rollback()
+        if object_name:
+            try:
+                await run_in_threadpool(object_storage.delete_object, object_name)
+            except Exception:
+                logging.error("Could not remove orphan upload after DB failure")
         path.unlink(missing_ok=True)
         raise HTTPException(503, "บันทึกผลไม่สำเร็จ กรุณาลองใหม่")
+    if object_name:
+        path.unlink(missing_ok=True)
     if request.url.path.startswith("/api/"):
         return serialize(row)
     return RedirectResponse(f"/result/{row.id}", status_code=303)
@@ -128,7 +144,7 @@ def result(diagnosis_id: int, request: Request, db: Session = Depends(get_db)):
 def serialize(row):
     def utc(value):
         return value.replace(tzinfo=timezone.utc).isoformat() if value else None
-    return {"id": row.id, "image_url": row.image_url, "zone": row.zone,
+    return {"id": row.id, "image_url": f"/api/diagnoses/{row.id}/image" if row.image_url.startswith("supabase://") else row.image_url, "zone": row.zone,
             "disease": row.disease, "confidence": row.confidence,
             "probs": json.loads(row.probs_json or "{}"),
             "captured_at": utc(row.captured_at), "uploaded_at": utc(row.uploaded_at),
@@ -146,3 +162,17 @@ def get_diagnosis(diagnosis_id: int, db: Session = Depends(get_db)):
     if row is None:
         raise HTTPException(404, "ไม่พบผลวิเคราะห์")
     return serialize(row)
+
+
+@router.get("/api/diagnoses/{diagnosis_id}/image")
+def stored_image(diagnosis_id: int, db: Session = Depends(get_db)):
+    row = db.get(Diagnosis, diagnosis_id)
+    if row is None:
+        raise HTTPException(404, "ไม่พบภาพ")
+    if not row.image_url.startswith("supabase://"):
+        return RedirectResponse(row.image_url)
+    try:
+        url = object_storage.signed_image(row.image_url[len("supabase://"):])
+    except Exception:
+        raise HTTPException(503, "โหลดภาพไม่สำเร็จ")
+    return RedirectResponse(url, headers={"Cache-Control":"no-store"})
