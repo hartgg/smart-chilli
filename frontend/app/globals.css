@@ -33,3 +33,4 @@ main{max-width:1160px;margin:0 auto;padding:40px 28px 24px}main,section,article,
 .context-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.context-row small{grid-column:1/-1;color:var(--muted)}
 
 .watering-advice{border-left:3px solid var(--leaf)}.watering-advice h3{font-size:1.2rem;margin:8px 0;color:var(--leaf)}.watering-advice p:last-child{margin-bottom:0}
+.zone-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}.zone-buttons .btn{min-width:100px}

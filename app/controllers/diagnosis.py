@@ -152,9 +152,18 @@ def serialize(row):
             "sensor_context": json.loads(row.sensor_json) if row.sensor_json else None,
             "tips": (row.recommendation or "").split("\n")}
 
+@router.get("/api/zones")
+def list_zones(db: Session = Depends(get_db)):
+    saved = [zone for (zone,) in db.query(Diagnosis.zone).distinct().all() if zone]
+    return sorted(set(config.ZONES) | set(saved))
+
+
 @router.get("/api/diagnoses")
-def list_diagnoses(db: Session = Depends(get_db)):
-    return [serialize(row) for row in db.query(Diagnosis).order_by(Diagnosis.uploaded_at.desc()).limit(100).all()]
+def list_diagnoses(zone: str | None = None, db: Session = Depends(get_db)):
+    query = db.query(Diagnosis)
+    if zone is not None:
+        query = query.filter(Diagnosis.zone == zone)
+    return [serialize(row) for row in query.order_by(Diagnosis.uploaded_at.desc()).limit(100).all()]
 
 @router.get("/api/diagnoses/{diagnosis_id}")
 def get_diagnosis(diagnosis_id: int, db: Session = Depends(get_db)):
