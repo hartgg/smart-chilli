@@ -15,10 +15,10 @@ def load():
  return ort.InferenceSession(str(path),options,providers=['CPUExecutionProvider']),meta
 
 def grade(percent):
- return 'ไม่พบพื้นที่อาการจากโมเดล' if percent==0 else 'น้อย' if percent<=5 else 'ปานกลาง' if percent<=20 else 'มาก'
+ return 'ไม่พบพื้นที่อาการจากโมเดล' if percent==0 else 'กลุ่ม 2: พื้นที่อาการน้อย (ทดลอง)' if percent<=5 else 'กลุ่ม 3: พื้นที่อาการมากขึ้น (ทดลอง)'
 
 def assess(path,label,confidence):
- base={'experimental':True,'threshold_version':'area-v1','thresholds':{'low_max':5,'medium_max':20},'scope':'visible_leaf_only'}
+ base={'experimental':True,'threshold_version':'symptom-groups-v2','thresholds':{'group2_max':5},'scope':'visible_leaf_only'}
  if label not in ('anthracnose','cercospora_leaf_spot'):
   return {**base,'status':'unsupported','message':'ยังไม่ประเมินพื้นที่อาการสำหรับกลุ่มนี้'}
  if confidence<config.LOW_CONFIDENCE:
@@ -33,4 +33,4 @@ def assess(path,label,confidence):
  # Overlay remains at model resolution; the UI preserves the square aspect ratio.
  rgba=np.zeros((256,256,4),dtype=np.uint8);rgba[leaf]=[50,180,90,60];rgba[lesion]=[240,60,60,150]
  overlay=Image.alpha_composite(im.convert('RGBA'),Image.fromarray(rgba));buf=io.BytesIO();overlay.convert('RGB').save(buf,format='JPEG',quality=85)
- return {**base,'status':'ok','area_percent':round(percent,2),'level':grade(percent),'leaf_pixels':int(leaf.sum()),'lesion_pixels':int(lesion.sum()),'model_version':'TinyUNet / '+meta['source_sha256'][:16], 'overlay':'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode(),'message':'เกณฑ์ทดลองของโครงการ ไม่ใช่มาตรฐานโรคพืช เฉพาะใบในภาพ ไม่ใช่ทั้งต้น','quality_note':'ยังไม่ตรวจจับใบซ้อนหรือภาพเบลอได้อย่างน่าเชื่อถือ กรุณาตรวจภาพระบายรอยโรคก่อนใช้ผล'}
+ return {**base,'status':'ok','area_percent':round(percent,2),'level':grade(percent),'leaf_pixels':int(leaf.sum()),'lesion_pixels':int(lesion.sum()),'model_version':'TinyUNet / '+meta['source_sha256'][:16], 'overlay':'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode(),'message':'กลุ่มตามพื้นที่อาการ ไม่ใช่ระยะติดเชื้อหรือหลักฐานการลุกลาม เกณฑ์ 5% ตั้งเพื่อทดลอง เฉพาะใบในภาพ ไม่ใช่ทั้งต้น','quality_note':'ยังไม่ตรวจจับใบซ้อนหรือภาพเบลอได้อย่างน่าเชื่อถือ กรุณาตรวจภาพระบายรอยโรคก่อนใช้ผล'}

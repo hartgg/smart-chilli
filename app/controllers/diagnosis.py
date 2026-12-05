@@ -20,7 +20,7 @@ from app.database import get_db
 from app.models.diagnosis import Diagnosis
 from app.models.sensor import SensorReading
 from app.models.severity_result import SeverityResult
-from app.services import severity
+from app.services import severity, disease_watch
 from app.services import inference, recommendation, object_storage
 from app.services.sensor_context import match_context
 from app.templating import templates
@@ -98,6 +98,7 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
     # จับคู่บริบทก่อนเวลาถ่าย โดยไม่เปลี่ยนผลโมเดลภาพ
     tips = recommendation.build(res["label"], res["confidence"], None)
     context = match_context(db, zone, taken, image_source, sensor_mode)
+    severity_payload['weather_watch'] = disease_watch.screen(res['label'], res['confidence'], context)
     sensor_json = json.dumps(context) if sensor_mode != "none" else None
 
     # 4) บันทึกลง DB (เวลาถ่ายบันทึกอัตโนมัติ) แล้วไปหน้าผลลัพธ์
