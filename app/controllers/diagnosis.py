@@ -19,6 +19,8 @@ from app import config
 from app.database import get_db
 from app.models.diagnosis import Diagnosis
 from app.models.sensor import SensorReading
+from app.models.severity_result import SeverityResult
+from app.services import severity
 from app.services import inference, recommendation, object_storage
 from app.services.sensor_context import match_context
 from app.templating import templates
@@ -87,6 +89,12 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
         path.unlink(missing_ok=True)
         raise HTTPException(503, "โหลดหรือประมวลผลโมเดลไม่สำเร็จ กรุณาตรวจไฟล์โมเดล")
 
+    try:
+        severity_payload = await run_in_threadpool(severity.assess, path, res['label'], res['confidence'])
+    except Exception:
+        logging.exception('Severity inference unavailable')
+        severity_payload = {'status':'unavailable','experimental':True,'message':'ประเมินพื้นที่อาการไม่สำเร็จ ผลจำแนกโรคยังแสดงได้'}
+
     # จับคู่บริบทก่อนเวลาถ่าย โดยไม่เปลี่ยนผลโมเดลภาพ
     tips = recommendation.build(res["label"], res["confidence"], None)
     context = match_context(db, zone, taken, image_source, sensor_mode)
@@ -111,6 +119,8 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
     )
     db.add(row)
     try:
+        db.flush()
+        db.add(SeverityResult(diagnosis_id=row.id, payload=json.dumps(severity_payload)))
         db.commit()
     except Exception:
         db.rollback()
@@ -124,7 +134,7 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
     if object_name:
         path.unlink(missing_ok=True)
     if request.url.path.startswith("/api/"):
-        return serialize(row)
+        return {**serialize(row), "severity":severity_payload}
     return RedirectResponse(f"/result/{row.id}", status_code=303)
 
 
@@ -170,7 +180,8 @@ def get_diagnosis(diagnosis_id: int, db: Session = Depends(get_db)):
     row = db.get(Diagnosis, diagnosis_id)
     if row is None:
         raise HTTPException(404, "ไม่พบผลวิเคราะห์")
-    return serialize(row)
+    saved = db.get(SeverityResult, diagnosis_id)
+    return {**serialize(row), "severity": json.loads(saved.payload) if saved else None}
 
 
 @router.get("/api/diagnoses/{diagnosis_id}/image")

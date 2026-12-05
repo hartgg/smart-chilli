@@ -1,0 +1,8 @@
+{
+  "model": "TinyUNet",
+  "source_sha256": "2abc026b4913c03736a0972fad88d51c0dcf53f63ea4d5a5a8ee8420f89c79d8",
+  "onnx_sha256": "058ac707120f0edef2c733c26efaae1b8abcaba7386b70af1f60afe9ff02eed5",
+  "size": 256,
+  "experimental": true,
+  "source_run": "expanded_20261203_232342"
+}
