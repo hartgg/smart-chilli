@@ -34,3 +34,6 @@ main{width:100%;max-width:none;margin:0;padding:28px 20px 24px}main,section,arti
 
 .watering-advice{border-left:3px solid var(--leaf)}.watering-advice h3{font-size:1.2rem;margin:8px 0;color:var(--leaf)}.watering-advice p:last-child{margin-bottom:0}
 .zone-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}.zone-buttons .btn{min-width:100px}
+
+/* Desktop: brand left, zone and navigation right; mobile bottom navigation unchanged. */
+@media(min-width:720px){.top{justify-content:flex-start}.top .brand{margin-right:auto}.top .header-zone{order:1}.top nav{order:2;margin-left:0}}
