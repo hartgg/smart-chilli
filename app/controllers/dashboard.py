@@ -3,6 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request, HTTPException, Response
 from app.services.simulator import stored_snapshot
+from app.services.zones import zone_ids
 from sqlalchemy.orm import Session
 
 from app import config
@@ -15,7 +16,7 @@ router = APIRouter()
 
 @router.get("/api/environment")
 def environment(response: Response, zone: str = "1", mode: str = "demo", db: Session = Depends(get_db)):
-    if zone not in config.ZONES or mode not in ("demo", "live"):
+    if zone not in zone_ids(db) or mode not in ("demo", "live"):
         raise HTTPException(400, "โซนหรือโหมดไม่ถูกต้อง")
     response.headers["Cache-Control"] = "no-store"
     return stored_snapshot(db, zone, mode)

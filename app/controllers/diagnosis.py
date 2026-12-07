@@ -25,7 +25,31 @@ from app.services import inference, recommendation, object_storage
 from app.services.sensor_context import match_context
 from app.templating import templates
 
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
+from app.models.zone import Zone
+from app.services.zones import zone_ids
+
 router = APIRouter()
+
+class ZoneInput(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+@router.post("/api/zones", status_code=201)
+def create_zone(payload: ZoneInput, db: Session = Depends(get_db)):
+    name = payload.name.strip()
+    if not name or any(not (c.isalnum() or c in " _-" or "\u0e00" <= c <= "\u0e7f") for c in name):
+        raise HTTPException(400, "ใช้ชื่อโซนเป็นตัวอักษร ตัวเลข ช่องว่าง ขีดกลาง หรือขีดล่าง")
+    if name in zone_ids(db):
+        raise HTTPException(409, "มีโซนนี้แล้ว")
+    db.add(Zone(id=name))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "มีโซนนี้แล้ว")
+    return {"zone": name}
+
 
 
 @router.get("/diagnose")
@@ -42,7 +66,7 @@ async def diagnose(request: Request, image: UploadFile = File(...), zone: str = 
                    leaf_id: str = Form(""), image_source: str = Form("dataset"),
                    sensor_mode: str = Form("none"),
                    db: Session = Depends(get_db)):
-    if zone not in config.ZONES:
+    if zone not in zone_ids(db):
         raise HTTPException(400, "ไม่พบโซนนี้")
     if image_source not in ("camera", "field", "dataset"):
         raise HTTPException(400, "แหล่งที่มาของภาพไม่ถูกต้อง")
@@ -165,8 +189,7 @@ def serialize(row):
 
 @router.get("/api/zones")
 def list_zones(db: Session = Depends(get_db)):
-    saved = [zone for (zone,) in db.query(Diagnosis.zone).distinct().all() if zone]
-    return sorted(set(config.ZONES) | set(saved))
+    return zone_ids(db)
 
 
 @router.get("/api/diagnoses")

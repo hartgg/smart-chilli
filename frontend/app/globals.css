@@ -53,3 +53,5 @@ h1,h2{font-weight:500}
 .period-label{padding:0}.project-notice{line-height:1.7}
 @media(max-width:719px){.weather-hero{gap:16px}.panel{padding:20px 16px}.weather-card{padding:20px 12px}.weather-card strong{font-size:clamp(28px,7vw,36px)}.eyebrow{font-size:16px;letter-spacing:0}.site-footer{gap:12px}}
 @media(prefers-reduced-motion:reduce){.btn,nav a,.rows a{transition:none}}
+
+.zone-control{margin-bottom:24px}.zone-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.zone-toolbar .field{margin:0;min-width:160px;max-width:100%}.zone-create{max-width:480px;background:var(--card);padding:20px;border-radius:12px;margin-top:16px}.header-zone{max-width:240px;overflow:hidden;text-overflow:ellipsis}.zone-control p{margin:12px 0 0}
